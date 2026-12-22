@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taskflow
+      POSTGRES_DB: taskflow
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di .env}
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'taskflow']
+      interval: 3s
+      retries: 20
+  app:
+    build: .
+    restart: unless-stopped
+    ports: ['8080:3000']
+    environment:
+      DATABASE_URL: postgres://taskflow:${DB_PASSWORD}@db:5432/taskflow
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    depends_on:
+      db: { condition: service_healthy }
+volumes:
+  data:
